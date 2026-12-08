@@ -137,6 +137,33 @@ bool init() {
 	return true;
 }
 
+// Windows doesn't give the foreground right to a toast-activated app.
+void ForceForegroundWindow(HWND hwnd) {
+	if (!hwnd) {
+		return;
+	} else if (::IsIconic(hwnd)) {
+		::ShowWindow(hwnd, SW_RESTORE);
+	}
+	if (::SetForegroundWindow(hwnd)) {
+		return;
+	}
+	const auto foreground = ::GetForegroundWindow();
+	const auto otherThread = foreground
+		? ::GetWindowThreadProcessId(foreground, nullptr)
+		: DWORD(0);
+	const auto thisThread = ::GetCurrentThreadId();
+	const auto attached = otherThread
+		&& otherThread != thisThread
+		&& ::AttachThreadInput(thisThread, otherThread, TRUE);
+	if (!attached) {
+		return;
+	}
+	::BringWindowToTop(hwnd);
+	::SetForegroundWindow(hwnd);
+	::SetFocus(hwnd);
+	::AttachThreadInput(thisThread, otherThread, FALSE);
+}
+
 // Throws.
 void SetNodeValueString(
 		const XmlDocument &xml,
@@ -674,7 +701,7 @@ void Manager::Private::beforeNotificationActivated(NotificationId id) {
 void Manager::Private::afterNotificationActivated(
 		NotificationId id,
 		not_null<Window::SessionController*> window) {
-	SetForegroundWindow(window->widget()->psHwnd());
+	ForceForegroundWindow(window->widget()->psHwnd());
 }
 
 void Manager::Private::clearNotification(NotificationId id) {
