@@ -1343,6 +1343,11 @@ void TabbedSelector::createTabsSlider() {
 	) | rpl::on_next([=] {
 		switchTab();
 	}, lifetime());
+
+	session().data().stickers().savedGifsUpdated(
+	) | rpl::on_next([=] {
+		fillTabsSliderSections();
+	}, lifetime());
 }
 
 void TabbedSelector::fillTabsSliderSections() {
@@ -1350,6 +1355,7 @@ void TabbedSelector::fillTabsSliderSections() {
 		return;
 	}
 
+	const auto savedGifs = int(session().data().stickers().savedGifs().size());
 	const auto sections = ranges::views::all(
 		_tabs
 	) | ranges::views::filter([&](const Tab &tab) {
@@ -1360,16 +1366,20 @@ void TabbedSelector::fillTabsSliderSections() {
 		return [&] {
 			switch (tab.type()) {
 			case SelectorTab::Emoji:
-				return tr::lng_switch_emoji;
+				return tr::lng_switch_emoji(tr::now);
 			case SelectorTab::Stickers:
-				return tr::lng_switch_stickers;
-			case SelectorTab::Gifs:
-				return tr::lng_switch_gifs;
+				return tr::lng_switch_stickers(tr::now);
+			case SelectorTab::Gifs: {
+				const auto title = tr::lng_switch_gifs(tr::now);
+				return savedGifs
+					? (title + QStringLiteral(" (%1)").arg(savedGifs))
+					: title;
+			}
 			case SelectorTab::Masks:
-				return tr::lng_switch_masks;
+				return tr::lng_switch_masks(tr::now);
 			}
 			Unexpected("SelectorTab value in fillTabsSliderSections.");
-		}()(tr::now);
+		}();
 	}) | ranges::to_vector;
 	_tabsSlider->setSections(sections);
 }
