@@ -60,7 +60,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "info/profile/info_profile_values.h"
 #include "info/info_memento.h"
 #include "inline_bots/bot_attach_web_view.h"
-#include "lang/lang_keys.h"
 #include "main/main_app_config.h"
 #include "main/main_domain.h"
 #include "main/main_session.h"
@@ -79,7 +78,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/controls/jump_down_button.h"
 #include "ui/controls/swipe_handler.h"
 #include "ui/effects/ripple_animation.h"
-#include "ui/text/text_utilities.h"
 #include "ui/widgets/fields/input_field.h"
 #include "ui/widgets/buttons.h"
 #include "ui/widgets/chat_filters_tabs_strip.h"
@@ -2586,11 +2584,12 @@ void Widget::startChatsFilterSlide(
 		QPixmap nowCache,
 		bool slideLeft,
 		crl::time duration) {
-	_chatsFilterSlideCanvas = std::make_unique<Ui::RpWidget>(this);
+	_chatsFilterSlideCanvas = base::make_unique_q<Ui::RpWidget>(
+		_scroll.data());
 	const auto canvas = _chatsFilterSlideCanvas.get();
 	canvas->setAttribute(Qt::WA_TransparentForMouseEvents);
 	canvas->setAttribute(Qt::WA_OpaquePaintEvent);
-	canvas->setGeometry(_scroll->geometry());
+	canvas->setGeometry(_scroll->rect());
 	const auto animation
 		= canvas->lifetime().make_state<Window::SlideAnimation>();
 	animation->setDirection(slideLeft
@@ -3803,7 +3802,8 @@ void Widget::dragEnterEvent(QDragEnterEvent *e) {
 		e->setDropAction(Qt::CopyAction);
 		e->accept();
 		updateDragInScroll(_scroll->geometry().contains(e->pos()));
-	} else if (ComputeMimeDataState(data) != MimeDataState::None) {
+	} else if (Media::Stories::CanDropStoryMedia(session().user(), data)
+		|| ComputeMimeDataState(data) != MimeDataState::None) {
 		e->setDropAction(Qt::CopyAction);
 		e->accept();
 	} else if (data->hasText()
@@ -3859,8 +3859,7 @@ bool Widget::updateStoriesDrag(not_null<QDragMoveEvent*> e) {
 		_stories->dragLeft();
 		return false;
 	}
-	if (!Storage::IsAcceptableStoryDragState(
-			Storage::ComputeMimeDataState(e->mimeData()))) {
+	if (!Media::Stories::CanDropStoryMedia(peer, e->mimeData())) {
 		_stories->dragLeft();
 		return false;
 	}
@@ -3875,8 +3874,7 @@ bool Widget::addStoryDragAccepted(not_null<QDropEvent*> e) const {
 		&& _addStory->geometry().translated(
 			_searchControls->pos()).contains(e->pos())
 		&& Media::Stories::CanPostStory(session().user())
-		&& Storage::IsAcceptableStoryDragState(
-			Storage::ComputeMimeDataState(e->mimeData()));
+		&& Media::Stories::CanDropStoryMedia(session().user(), e->mimeData());
 }
 
 bool Widget::updateAddStoryDrag(not_null<QDragMoveEvent*> e) {
@@ -3968,8 +3966,7 @@ void Widget::dropEvent(QDropEvent *e) {
 			: nullptr;
 		if (peer
 			&& Media::Stories::CanPostStory(peer)
-			&& Storage::IsAcceptableStoryDragState(
-				Storage::ComputeMimeDataState(e->mimeData()))) {
+			&& Media::Stories::CanDropStoryMedia(peer, e->mimeData())) {
 			e->setDropAction(Qt::CopyAction);
 			e->accept();
 			Media::Stories::PostStoryWithMimeData(
@@ -4877,7 +4874,7 @@ void Widget::updateControlsGeometry() {
 			scrollWidth,
 			scrollHeight);
 		if (_chatsFilterSlideCanvas) {
-			_chatsFilterSlideCanvas->setGeometry(_scroll->geometry());
+			_chatsFilterSlideCanvas->setGeometry(_scroll->rect());
 		}
 		if (scrollHeight != wasScrollHeight) {
 			controller()->floatPlayerAreaUpdated();

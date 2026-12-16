@@ -47,6 +47,7 @@ include(cmake/td_mtproto.cmake)
 include(cmake/td_scheme.cmake)
 include(cmake/td_tde2e.cmake)
 include(cmake/td_ui.cmake)
+nice_include(cmake/td_mac_touchbar.cmake)
 include(cmake/td_webauthn.cmake)
 include(cmake/telegram_apple_swift_runtime.cmake)
 include(cmake/generate_appstream_changelog.cmake)
@@ -126,12 +127,14 @@ PRIVATE
     desktop-app::external_auto_updates
     desktop-app::external_openssl
     desktop-app::external_openal
+    desktop-app::external_opus
     desktop-app::external_tinyasr
     desktop-app::external_tinylid
     desktop-app::external_wallet_engine
     desktop-app::external_xxhash
     $<$<OR:$<CONFIG:Debug>,$<AND:$<CONFIG:Release>,$<BOOL:${TDESKTOP_RELEASE_TEST_HARNESS}>>>:desktop-app::external_webrtc>
 )
+nice_target_link_libraries(Telegram PRIVATE tdesktop::td_mac_touchbar)
 
 if (NOT DESKTOP_APP_DISABLE_SWIFT6)
     telegram_add_apple_swift_runtime(Telegram)
@@ -642,6 +645,8 @@ PRIVATE
     chat_helpers/emoji_keywords.h
     chat_helpers/emoji_list_widget.cpp
     chat_helpers/emoji_list_widget.h
+    chat_helpers/emoji_list_widget_keyboard.cpp
+    chat_helpers/emoji_list_widget_keyboard.h
     chat_helpers/emoji_pack_source.cpp
     chat_helpers/emoji_pack_source.h
     chat_helpers/emoji_picker_overlay.cpp
@@ -1072,6 +1077,8 @@ PRIVATE
     editor/editor_link_box.h
     editor/editor_message_render.cpp
     editor/editor_message_render.h
+    editor/editor_message_media.cpp
+    editor/editor_message_media.h
     editor/editor_message_source.cpp
     editor/editor_message_source.h
     editor/editor_message_video.cpp
@@ -1287,6 +1294,8 @@ PRIVATE
     history/view/reactions/history_view_reactions_list.h
     history/view/reactions/history_view_reactions_selector.cpp
     history/view/reactions/history_view_reactions_selector.h
+    history/view/reactions/history_view_reactions_selector_keyboard.cpp
+    history/view/reactions/history_view_reactions_selector_keyboard.h
     history/view/reactions/history_view_reactions_strip.cpp
     history/view/reactions/history_view_reactions_strip.h
     history/view/reactions/history_view_reactions_tabs.cpp
@@ -2052,24 +2061,10 @@ PRIVATE
     platform/mac/widget_helper_mac.mm
     platform/mac/widget_helper_store_mac.mm
     platform/mac/window_title_mac.mm
-    platform/mac/touchbar/items/mac_formatter_item.h
-    platform/mac/touchbar/items/mac_formatter_item.mm
-    platform/mac/touchbar/items/mac_pinned_chats_item.h
-    platform/mac/touchbar/items/mac_pinned_chats_item.mm
-    platform/mac/touchbar/items/mac_scrubber_item.h
-    platform/mac/touchbar/items/mac_scrubber_item.mm
-    platform/mac/touchbar/mac_touchbar_audio.h
-    platform/mac/touchbar/mac_touchbar_audio.mm
-    platform/mac/touchbar/mac_touchbar_common.h
-    platform/mac/touchbar/mac_touchbar_common.mm
-    platform/mac/touchbar/mac_touchbar_controls.h
-    platform/mac/touchbar/mac_touchbar_controls.mm
-    platform/mac/touchbar/mac_touchbar_main.h
-    platform/mac/touchbar/mac_touchbar_main.mm
-    platform/mac/touchbar/mac_touchbar_manager.h
-    platform/mac/touchbar/mac_touchbar_manager.mm
-    platform/mac/touchbar/mac_touchbar_media_view.h
-    platform/mac/touchbar/mac_touchbar_media_view.mm
+    platform/mac/touchbar_host_mac.h
+    platform/mac/touchbar_host_mac.mm
+    platform/mac/touchbar_picker_host_mac.h
+    platform/mac/touchbar_picker_host_mac.mm
     platform/posix/widget_channel_posix.cpp
     platform/posix/widget_channel_posix.h
     platform/posix/widget_reaping_posix.cpp
@@ -2228,6 +2223,8 @@ PRIVATE
     settings/settings_faq_suggestions.h
     settings/settings_builder.cpp
     settings/settings_builder.h
+    settings/sections/settings_notification_accounts.cpp
+    settings/sections/settings_notification_accounts.h
     settings/sections/settings_notifications.cpp
     settings/sections/settings_notifications.h
     settings/sections/settings_privacy_security.cpp

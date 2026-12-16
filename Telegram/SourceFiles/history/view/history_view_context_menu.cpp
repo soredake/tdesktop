@@ -25,6 +25,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/unixtime.h"
 #include "boxes/delete_messages_box.h"
 #include "boxes/moderate_messages_box.h"
+#include "boxes/pin_messages_box.h"
 #include "boxes/report_messages_box.h"
 #include "boxes/star_gift_box.h"
 #include "boxes/sticker_set_box.h"
@@ -39,7 +40,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/components/factchecks.h"
 #include "data/stickers/data_custom_emoji.h"
 #include "data/data_channel.h"
-#include "data/data_chat.h"
 #include "data/data_document.h"
 #include "data/data_file_click_handler.h"
 #include "data/data_forum_topic.h"
@@ -84,7 +84,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "menu/menu_send.h"
 #include "menu/menu_timecode_action.h"
 #include "settings/sections/settings_premium.h"
-#include "spellcheck/spellcheck_types.h"
 #include "tgw/tgw_log_box.h"
 #include "tgw/tgw_selection.h"
 #include "ui/boxes/confirm_box.h"
@@ -123,9 +122,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "styles/style_layers.h"
 #include "styles/style_menu_icons.h"
 
-#include <QtGui/QPainter>
 #include <QtGui/QClipboard>
 #include <QtGui/QGuiApplication>
+#include <QtGui/QPainter>
 #include <QtGui/QScreen>
 
 namespace HistoryView {
@@ -1017,9 +1016,13 @@ bool AddPinMessageAction(
 	}
 	const auto controller = list->controller();
 	if (request.overSelection && !request.selectedItems.empty()) {
-		auto ids = Window::MessagesToUnpin(
-			&item->history()->session(),
-			ExtractIdsList(request.selectedItems));
+		const auto selected = ExtractIdsList(request.selectedItems);
+		const auto addedPin = AddPinSelectedMessagesAction(
+			menu,
+			controller,
+			selected,
+			crl::guard(list, [=] { list->cancelSelection(); }));
+		auto ids = Window::MessagesToUnpin(&controller->session(), selected);
 		if (!ids.empty()) {
 			menu->addAction(
 				tr::lng_context_unpin_selected(tr::now),
@@ -1030,6 +1033,8 @@ bool AddPinMessageAction(
 					Window::UnpinMessages(controller, ids, clear);
 				}),
 				&st::menuIconUnpin);
+			return true;
+		} else if (addedPin) {
 			return true;
 		}
 	}
